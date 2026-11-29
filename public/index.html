@@ -1,0 +1,1133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AttendEase – Employee Attendance Management System</title>
+  <meta name="description" content="A complete HR & employee attendance management dashboard built with HTML5, CSS3, Vanilla JavaScript, Node.js, Express.js, SQLite, and Chart.js." />
+  <meta property="og:title" content="AttendEase – Employee Attendance Management System" />
+  <meta property="og:description" content="A complete HR & employee attendance management dashboard built with HTML5, CSS3, Vanilla JavaScript, Node.js, Express.js, SQLite, and Chart.js." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('attendease_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Deep Navy Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <i data-lucide="calendar-check-2"></i>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">AttendEase</span>
+          <span class="brand-subtitle" id="sidebar-org-name">Horizon Systems</span>
+        </div>
+        <button id="sidebar-close-btn" class="icon-btn sidebar-close-btn" aria-label="Close navigation menu">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-label">Workspace</div>
+        <button class="nav-item active" data-view="dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="employees">
+          <i data-lucide="users"></i>
+          <span>Employees</span>
+        </button>
+        <button class="nav-item" data-view="attendance">
+          <i data-lucide="clipboard-check"></i>
+          <span>Attendance</span>
+        </button>
+        <button class="nav-item" data-view="history">
+          <i data-lucide="history"></i>
+          <span>Attendance History</span>
+        </button>
+        <button class="nav-item" data-view="reports">
+          <i data-lucide="bar-chart-3"></i>
+          <span>Reports</span>
+        </button>
+
+        <div class="nav-group-label nav-group-spacer">Administration</div>
+        <button class="nav-item" data-view="settings">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-card">
+          <div class="sidebar-footer-title">Quick Attendance</div>
+          <p class="sidebar-footer-desc">Record today's check-ins or update employee statuses.</p>
+          <button id="sidebar-quick-mark-btn" class="btn btn-primary btn-sm btn-full">
+            <i data-lucide="check-square"></i>
+            <span>Mark Today</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="header-left">
+          <button id="mobile-menu-btn" class="icon-btn mobile-menu-btn" aria-label="Open navigation menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="header-title-block">
+            <h1 id="page-title" class="page-title">Dashboard</h1>
+            <div class="header-meta">
+              <span id="current-date-display" class="tabular-nums">Loading date...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <!-- Global Employee Search -->
+          <div class="header-search-wrap">
+            <i data-lucide="search" class="search-icon"></i>
+            <input
+              type="search"
+              id="global-search-input"
+              class="header-search-input"
+              placeholder="Search employees by name or ID..."
+              autocomplete="off"
+              aria-label="Global employee search"
+            />
+            <div id="global-search-dropdown" class="dropdown-panel search-dropdown hidden" role="listbox"></div>
+          </div>
+
+          <!-- Notifications Popover -->
+          <div class="popover-anchor">
+            <button id="notifications-btn" class="icon-btn header-action-btn" aria-label="Notifications" aria-expanded="false">
+              <i data-lucide="bell"></i>
+              <span id="notifications-count" class="notif-count hidden">0</span>
+            </button>
+            <div id="notifications-dropdown" class="dropdown-panel notifications-dropdown hidden">
+              <div class="dropdown-header">
+                <span>Today's Alerts & Activity</span>
+                <button id="notif-refresh-btn" class="text-link-btn">Refresh</button>
+              </div>
+              <div id="notifications-list" class="notifications-list"></div>
+            </div>
+          </div>
+
+          <!-- Admin Profile Menu -->
+          <div class="popover-anchor">
+            <button id="profile-menu-btn" class="profile-trigger" aria-expanded="false">
+              <span id="header-admin-initials" class="avatar-circle">AV</span>
+              <span class="profile-trigger-text">
+                <span id="header-admin-name" class="profile-name">Ananya Verma</span>
+                <span class="profile-role">HR Administrator</span>
+              </span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </button>
+            <div id="profile-dropdown" class="dropdown-panel profile-dropdown hidden">
+              <div class="profile-dropdown-head">
+                <div id="dropdown-admin-name" class="font-semibold">Ananya Verma</div>
+                <div id="dropdown-admin-email" class="text-muted text-xs">admin@horizonsystems.edu</div>
+              </div>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item" data-nav="attendance">
+                <i data-lucide="clipboard-check"></i>
+                <span>Mark Attendance</span>
+              </button>
+              <button class="dropdown-item" data-nav="reports">
+                <i data-lucide="file-spreadsheet"></i>
+                <span>Export Reports</span>
+              </button>
+              <button class="dropdown-item" data-nav="settings">
+                <i data-lucide="settings"></i>
+                <span>System Settings</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content Views -->
+      <main class="main-content">
+        <!-- 1. DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view-section active" aria-labelledby="page-title">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-heading">Workforce Overview</h2>
+              <p class="section-subheading">Live attendance metrics and department status from SQLite records.</p>
+            </div>
+            <div class="toolbar-actions">
+              <button id="dash-refresh-btn" class="btn btn-secondary">
+                <i data-lucide="refresh-cw"></i>
+                <span>Refresh</span>
+              </button>
+              <button id="dash-mark-attendance-btn" class="btn btn-primary">
+                <i data-lucide="clipboard-check"></i>
+                <span>Mark Attendance</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 5 KPI Statistic Cards -->
+          <div class="kpi-grid kpi-grid-5">
+            <div class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Total Employees</span>
+                <span class="kpi-icon kpi-icon-blue"><i data-lucide="users"></i></span>
+              </div>
+              <div id="kpi-total-employees" class="kpi-value tabular-nums">0</div>
+              <div id="kpi-active-sub" class="kpi-meta">0 active staff</div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Present Today</span>
+                <span class="kpi-icon kpi-icon-green"><i data-lucide="user-check"></i></span>
+              </div>
+              <div id="kpi-present-today" class="kpi-value tabular-nums text-green">0</div>
+              <div id="kpi-present-sub" class="kpi-meta">On-time check-ins</div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Absent Today</span>
+                <span class="kpi-icon kpi-icon-red"><i data-lucide="user-x"></i></span>
+              </div>
+              <div id="kpi-absent-today" class="kpi-value tabular-nums text-red">0</div>
+              <div id="kpi-absent-sub" class="kpi-meta">Recorded absences</div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Late Today</span>
+                <span class="kpi-icon kpi-icon-amber"><i data-lucide="clock"></i></span>
+              </div>
+              <div id="kpi-late-today" class="kpi-value tabular-nums text-amber">0</div>
+              <div id="kpi-late-sub" class="kpi-meta">Arrived past threshold</div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Attendance Rate</span>
+                <span class="kpi-icon kpi-icon-indigo"><i data-lucide="trending-up"></i></span>
+              </div>
+              <div id="kpi-attendance-rate" class="kpi-value tabular-nums">0%</div>
+              <div id="kpi-rate-sub" class="kpi-meta">0 of 0 marked today</div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="dashboard-charts-grid">
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Weekly Attendance Trend</h3>
+                  <p class="card-subtitle">7-day attendance distribution across Present, Late, Half-day, and Absent</p>
+                </div>
+              </div>
+              <div class="chart-box">
+                <canvas id="weekly-attendance-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Today's Breakdown</h3>
+                  <p class="card-subtitle">Present vs Absent, Late, and Half-day ratio</p>
+                </div>
+              </div>
+              <div class="chart-box chart-box-doughnut">
+                <canvas id="today-breakdown-chart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Department Summary & Recent Activity -->
+          <div class="dashboard-mid-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Department-Wise Summary</h3>
+                  <p class="card-subtitle">Today's headcount and attendance rate by department</p>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Department</th>
+                      <th class="text-right">Active</th>
+                      <th class="text-right">Present</th>
+                      <th class="text-right">Late</th>
+                      <th class="text-right">Absent</th>
+                      <th class="text-right">Rate</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-dept-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Recent Activity</h3>
+                  <p class="card-subtitle">Latest attendance updates saved to the database</p>
+                </div>
+              </div>
+              <div id="dash-activity-list" class="activity-list"></div>
+            </div>
+          </div>
+
+          <!-- Today's Attendance Table -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Today's Attendance Roster</h3>
+                <p class="card-subtitle">Current daily status for all active employees</p>
+              </div>
+              <button id="dash-view-all-attendance" class="btn btn-secondary btn-sm">
+                <span>Open Full Sheet</span>
+                <i data-lucide="arrow-right"></i>
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Employee ID</th>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Check-In</th>
+                    <th>Check-Out</th>
+                    <th>Remarks</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-today-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. EMPLOYEES VIEW -->
+        <section id="view-employees" class="view-section hidden">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-heading">Employee Directory</h2>
+              <p class="section-subheading">Manage staff profiles, departments, and employment status.</p>
+            </div>
+            <div class="toolbar-actions">
+              <button id="add-employee-btn" class="btn btn-primary">
+                <i data-lucide="user-plus"></i>
+                <span>Add Employee</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="filter-bar">
+              <div class="filter-search">
+                <i data-lucide="search"></i>
+                <input type="search" id="emp-search-input" class="form-input" placeholder="Search name, ID, email, or designation..." />
+              </div>
+              <div class="filter-controls">
+                <select id="emp-dept-filter" class="form-select" aria-label="Filter by department">
+                  <option value="All">All Departments</option>
+                </select>
+                <select id="emp-status-filter" class="form-select" aria-label="Filter by status">
+                  <option value="All">All Statuses</option>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+                <select id="emp-sort-select" class="form-select" aria-label="Sort employees">
+                  <option value="employee_code:asc">Sort: Employee ID (Asc)</option>
+                  <option value="employee_code:desc">Sort: Employee ID (Desc)</option>
+                  <option value="name:asc">Sort: Name (A–Z)</option>
+                  <option value="name:desc">Sort: Name (Z–A)</option>
+                  <option value="department:asc">Sort: Department (A–Z)</option>
+                  <option value="joining_date:desc">Sort: Newest Joined</option>
+                  <option value="joining_date:asc">Sort: Earliest Joined</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-meta-bar">
+              <span id="emp-count-label" class="text-muted text-sm tabular-nums">Loading employees...</span>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Employee ID</th>
+                    <th>Name & Email</th>
+                    <th>Department</th>
+                    <th>Designation</th>
+                    <th>Phone</th>
+                    <th>Joining Date</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="employees-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. ATTENDANCE VIEW -->
+        <section id="view-attendance" class="view-section hidden">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-heading">Daily Attendance Sheet</h2>
+              <p class="section-subheading">Mark, edit, and save attendance records for any date.</p>
+            </div>
+            <div class="toolbar-actions">
+              <button id="att-single-entry-btn" class="btn btn-secondary">
+                <i data-lucide="plus-circle"></i>
+                <span>Add Single Record</span>
+              </button>
+              <button id="att-save-all-btn" class="btn btn-primary">
+                <i data-lucide="save"></i>
+                <span>Save All Changes</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Date & Filters Bar -->
+          <div class="card">
+            <div class="attendance-controls-bar">
+              <div class="attendance-date-group">
+                <label for="att-date-input" class="field-label-inline">Attendance Date</label>
+                <div class="date-input-row">
+                  <input type="date" id="att-date-input" class="form-input" />
+                  <button id="att-today-btn" class="btn btn-secondary btn-sm">Today</button>
+                </div>
+              </div>
+
+              <div class="attendance-filter-group">
+                <div class="filter-search">
+                  <i data-lucide="search"></i>
+                  <input type="search" id="att-search-input" class="form-input" placeholder="Search employee..." />
+                </div>
+                <select id="att-dept-filter" class="form-select" aria-label="Filter attendance by department">
+                  <option value="All">All Departments</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Live Summary & Bulk Actions -->
+            <div class="attendance-bulk-bar">
+              <div id="att-summary-strip" class="att-summary-strip tabular-nums">
+                <span>Total: <strong id="att-sum-total">0</strong></span>
+                <span class="sep">·</span>
+                <span>Saved: <strong id="att-sum-marked">0</strong></span>
+                <span class="sep">·</span>
+                <span class="text-green">Present: <strong id="att-sum-present">0</strong></span>
+                <span class="sep">·</span>
+                <span class="text-red">Absent: <strong id="att-sum-absent">0</strong></span>
+                <span class="sep">·</span>
+                <span class="text-amber">Late: <strong id="att-sum-late">0</strong></span>
+                <span class="sep">·</span>
+                <span class="text-blue">Half-day: <strong id="att-sum-halfday">0</strong></span>
+              </div>
+              <div class="bulk-btn-group">
+                <button id="att-mark-all-present-btn" class="btn btn-secondary btn-sm">
+                  <i data-lucide="check-check"></i>
+                  <span>Mark All Present</span>
+                </button>
+                <button id="att-reset-unsaved-btn" class="btn btn-secondary btn-sm">
+                  <i data-lucide="rotate-ccw"></i>
+                  <span>Reset Unsaved</span>
+                </button>
+                <button id="att-clear-date-btn" class="btn btn-danger-outline btn-sm">
+                  <i data-lucide="trash-2"></i>
+                  <span>Clear Saved Date</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table attendance-table">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Mark Status</th>
+                    <th>Check-In</th>
+                    <th>Check-Out</th>
+                    <th>Remarks</th>
+                    <th>Record State</th>
+                    <th class="text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="attendance-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. ATTENDANCE HISTORY VIEW -->
+        <section id="view-history" class="view-section hidden">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-heading">Attendance History</h2>
+              <p class="section-subheading">Browse, filter, and edit previously recorded attendance logs.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="history-filters-grid">
+              <div class="form-group">
+                <label for="hist-start-date" class="form-label">From Date</label>
+                <input type="date" id="hist-start-date" class="form-input" />
+              </div>
+              <div class="form-group">
+                <label for="hist-end-date" class="form-label">To Date</label>
+                <input type="date" id="hist-end-date" class="form-input" />
+              </div>
+              <div class="form-group">
+                <label for="hist-emp-filter" class="form-label">Employee</label>
+                <select id="hist-emp-filter" class="form-select">
+                  <option value="All">All Employees</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="hist-dept-filter" class="form-label">Department</label>
+                <select id="hist-dept-filter" class="form-select">
+                  <option value="All">All Departments</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="hist-status-filter" class="form-label">Status</label>
+                <select id="hist-status-filter" class="form-select">
+                  <option value="All">All Statuses</option>
+                  <option value="Present">Present</option>
+                  <option value="Absent">Absent</option>
+                  <option value="Late">Late</option>
+                  <option value="Half-day">Half-day</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="hist-search-input" class="form-label">Search</label>
+                <input type="search" id="hist-search-input" class="form-input" placeholder="Name, ID, remarks..." />
+              </div>
+            </div>
+            <div class="history-filter-footer">
+              <span id="hist-total-label" class="text-muted text-sm tabular-nums">0 records</span>
+              <button id="hist-clear-filters-btn" class="btn btn-secondary btn-sm">Clear Filters</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Employee ID</th>
+                    <th>Employee Name</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Check-In</th>
+                    <th>Check-Out</th>
+                    <th>Remarks</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <span id="hist-page-info" class="text-sm text-muted tabular-nums">Page 1 of 1</span>
+              <div class="pagination-btns">
+                <button id="hist-prev-btn" class="btn btn-secondary btn-sm">Previous</button>
+                <button id="hist-next-btn" class="btn btn-secondary btn-sm">Next</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. REPORTS VIEW -->
+        <section id="view-reports" class="view-section hidden">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-heading">Attendance Reports</h2>
+              <p class="section-subheading">Analyze attendance rates across days, months, employees, and departments.</p>
+            </div>
+            <div class="toolbar-actions">
+              <button id="rep-export-csv-btn" class="btn btn-primary">
+                <i data-lucide="download"></i>
+                <span>Export to CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="report-tabs-bar">
+              <div class="segmented-tabs" role="tablist">
+                <button class="seg-tab active" data-report-type="employee">Employee-Wise</button>
+                <button class="seg-tab" data-report-type="daily">Daily Report</button>
+                <button class="seg-tab" data-report-type="monthly">Monthly Report</button>
+                <button class="seg-tab" data-report-type="department">Department-Wise</button>
+              </div>
+            </div>
+
+            <div class="report-filters-grid">
+              <div class="form-group" id="rep-start-group">
+                <label for="rep-start-date" class="form-label">Start Date</label>
+                <input type="date" id="rep-start-date" class="form-input" />
+              </div>
+              <div class="form-group" id="rep-end-group">
+                <label for="rep-end-date" class="form-label">End Date</label>
+                <input type="date" id="rep-end-date" class="form-input" />
+              </div>
+              <div class="form-group hidden" id="rep-month-group">
+                <label for="rep-month-input" class="form-label">Select Month</label>
+                <input type="month" id="rep-month-input" class="form-input" />
+              </div>
+              <div class="form-group">
+                <label for="rep-dept-filter" class="form-label">Department</label>
+                <select id="rep-dept-filter" class="form-select">
+                  <option value="All">All Departments</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="rep-emp-filter" class="form-label">Employee</label>
+                <select id="rep-emp-filter" class="form-select">
+                  <option value="All">All Employees</option>
+                </select>
+              </div>
+              <div class="form-group form-group-btn">
+                <button id="rep-generate-btn" class="btn btn-secondary btn-full">Apply Filter</button>
+              </div>
+            </div>
+
+            <!-- Summary KPI Strip -->
+            <div class="report-kpi-strip">
+              <div class="rep-stat">
+                <span class="rep-stat-label">Working Days Recorded</span>
+                <span id="rep-kpi-days" class="rep-stat-value tabular-nums">0</span>
+              </div>
+              <div class="rep-stat">
+                <span class="rep-stat-label">Present</span>
+                <span id="rep-kpi-present" class="rep-stat-value text-green tabular-nums">0</span>
+              </div>
+              <div class="rep-stat">
+                <span class="rep-stat-label">Absent</span>
+                <span id="rep-kpi-absent" class="rep-stat-value text-red tabular-nums">0</span>
+              </div>
+              <div class="rep-stat">
+                <span class="rep-stat-label">Late</span>
+                <span id="rep-kpi-late" class="rep-stat-value text-amber tabular-nums">0</span>
+              </div>
+              <div class="rep-stat">
+                <span class="rep-stat-label">Half-day</span>
+                <span id="rep-kpi-halfday" class="rep-stat-value text-blue tabular-nums">0</span>
+              </div>
+              <div class="rep-stat">
+                <span class="rep-stat-label">Attendance %</span>
+                <span id="rep-kpi-rate" class="rep-stat-value tabular-nums">0%</span>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead id="reports-thead"></thead>
+                <tbody id="reports-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. SETTINGS VIEW -->
+        <section id="view-settings" class="view-section hidden">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-heading">System Settings</h2>
+              <p class="section-subheading">Configure organization details, departments, attendance rules, and review administrative audit logs.</p>
+            </div>
+            <div class="toolbar-actions">
+              <div class="segmented-tabs" role="tablist" aria-label="Settings sections">
+                <button type="button" class="seg-tab active" data-settings-tab="general" role="tab" aria-selected="true">General Settings</button>
+                <button type="button" class="seg-tab" data-settings-tab="audit" role="tab" aria-selected="false">Audit Log</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="settings-tab-general" class="settings-grid">
+            <div class="card settings-span-full">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Appearance &amp; Theme</h3>
+                  <p class="card-subtitle">Switch between Light and Dark mode across the entire dashboard</p>
+                </div>
+              </div>
+              <div class="appearance-row">
+                <div class="appearance-info">
+                  <span class="appearance-title">Dark Mode</span>
+                  <span id="set-theme-status-desc" class="appearance-desc">Light theme is active.</span>
+                </div>
+                <div class="appearance-controls">
+                  <div class="segmented-tabs" role="group" aria-label="Theme mode">
+                    <button type="button" id="set-theme-light-btn" class="seg-tab active">Light</button>
+                    <button type="button" id="set-theme-dark-btn" class="seg-tab">Dark</button>
+                  </div>
+                  <button
+                    type="button"
+                    id="set-dark-mode-switch"
+                    class="theme-switch"
+                    role="switch"
+                    aria-checked="false"
+                    aria-label="Toggle dark mode"
+                  >
+                    <span class="theme-switch-thumb"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Organization & Working Hours</h3>
+                  <p class="card-subtitle">Saved directly in SQLite and displayed across the workspace</p>
+                </div>
+              </div>
+              <form id="settings-form" class="settings-form" novalidate>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="set-org-name" class="form-label">Organization Name</label>
+                    <input type="text" id="set-org-name" class="form-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="set-admin-name" class="form-label">Administrator Name</label>
+                    <input type="text" id="set-admin-name" class="form-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="set-admin-email" class="form-label">Administrator Email</label>
+                    <input type="email" id="set-admin-email" class="form-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="set-late-time" class="form-label">Late Arrival Threshold</label>
+                    <input type="time" id="set-late-time" class="form-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="set-work-start" class="form-label">Shift Start Time</label>
+                    <input type="time" id="set-work-start" class="form-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="set-work-end" class="form-label">Shift End Time</label>
+                    <input type="time" id="set-work-end" class="form-input" required />
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">
+                    <i data-lucide="save"></i>
+                    <span>Save Organization Settings</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Departments</h3>
+                  <p class="card-subtitle">Manage active departments used in employee forms and filters</p>
+                </div>
+              </div>
+              <div class="dept-add-row">
+                <input type="text" id="set-new-dept-input" class="form-input" placeholder="Enter new department name..." />
+                <button id="set-add-dept-btn" type="button" class="btn btn-secondary">
+                  <i data-lucide="plus"></i>
+                  <span>Add</span>
+                </button>
+              </div>
+              <ul id="set-dept-list" class="dept-manage-list"></ul>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Attendance Status Definitions</h3>
+                  <p class="card-subtitle">How AttendEase calculates daily attendance rates</p>
+                </div>
+              </div>
+              <div class="status-info-list">
+                <div class="status-info-row">
+                  <span class="status-badge status-present"><i data-lucide="check-circle-2"></i> Present</span>
+                  <span class="text-sm text-muted">Full working day credited (1.0x weight in attendance rate).</span>
+                </div>
+                <div class="status-info-row">
+                  <span class="status-badge status-late"><i data-lucide="clock"></i> Late</span>
+                  <span class="text-sm text-muted">Checked in after the configured threshold (counted as attended: 1.0x).</span>
+                </div>
+                <div class="status-info-row">
+                  <span class="status-badge status-halfday"><i data-lucide="circle-dot"></i> Half-day</span>
+                  <span class="text-sm text-muted">Partial shift attendance (0.5x weight in attendance rate).</span>
+                </div>
+                <div class="status-info-row">
+                  <span class="status-badge status-absent"><i data-lucide="x-circle"></i> Absent</span>
+                  <span class="text-sm text-muted">Did not report for work (0.0x weight in attendance rate).</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Application &amp; Database Info</h3>
+                  <p class="card-subtitle">Runtime architecture and persisted record counts</p>
+                </div>
+                <button type="button" id="set-backup-db-btn" class="btn btn-secondary btn-sm">
+                  <i data-lucide="download"></i>
+                  <span>Download DB Backup</span>
+                </button>
+              </div>
+              <dl class="app-info-list">
+                <div class="app-info-row">
+                  <dt>Application</dt>
+                  <dd>AttendEase – Employee Attendance Management System</dd>
+                </div>
+                <div class="app-info-row">
+                  <dt>Backend & Storage</dt>
+                  <dd>Node.js, Express.js, SQLite (Persistent local database)</dd>
+                </div>
+                <div class="app-info-row">
+                  <dt>Total Employees in DB</dt>
+                  <dd id="set-db-emp-count" class="tabular-nums">0</dd>
+                </div>
+                <div class="app-info-row">
+                  <dt>Sample Seeded Profiles</dt>
+                  <dd id="set-db-sample-count" class="tabular-nums">0 (marked clearly as sample data)</dd>
+                </div>
+                <div class="app-info-row">
+                  <dt>Attendance Records in DB</dt>
+                  <dd id="set-db-att-count" class="tabular-nums">0</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div id="settings-tab-audit" class="card hidden">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Administrative Audit Log</h3>
+                <p class="card-subtitle">Chronological trail of employee, attendance, settings, and backup actions</p>
+              </div>
+              <button type="button" id="audit-refresh-btn" class="btn btn-secondary btn-sm">
+                <i data-lucide="refresh-cw"></i>
+                <span>Refresh</span>
+              </button>
+            </div>
+
+            <div class="filter-bar">
+              <div class="filter-search">
+                <i data-lucide="search"></i>
+                <input type="search" id="audit-search-input" class="form-input" placeholder="Search admin, action, target, or details..." />
+              </div>
+              <div class="filter-controls">
+                <select id="audit-entity-filter" class="form-select" aria-label="Filter audit logs by category">
+                  <option value="All">All Categories</option>
+                  <option value="Employee">Employees</option>
+                  <option value="Attendance">Attendance</option>
+                  <option value="Settings">Settings</option>
+                  <option value="Database">Database Backups</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-meta-bar">
+              <span id="audit-total-label" class="text-muted text-sm tabular-nums">Loading audit log...</span>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Administrator</th>
+                    <th>Category</th>
+                    <th>Action</th>
+                    <th>Target</th>
+                    <th>Summary &amp; Details</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-log-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <span id="audit-page-info" class="text-sm text-muted tabular-nums">Page 1 of 1</span>
+              <div class="pagination-btns">
+                <button type="button" id="audit-prev-btn" class="btn btn-secondary btn-sm">Previous</button>
+                <button type="button" id="audit-next-btn" class="btn btn-secondary btn-sm">Next</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT EMPLOYEE -->
+  <div id="employee-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="emp-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="emp-modal-title" class="modal-title">Add Employee</h3>
+        <button class="icon-btn modal-close-btn" data-close-modal="employee-modal" aria-label="Close modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="employee-form" novalidate>
+        <input type="hidden" id="emp-form-id" />
+        <div class="modal-body">
+          <div id="emp-form-error" class="form-alert hidden" role="alert"></div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="emp-form-name" class="form-label">Full Name <span class="req">*</span></label>
+              <input type="text" id="emp-form-name" class="form-input" placeholder="e.g., Priya Nair" required />
+            </div>
+            <div class="form-group">
+              <label for="emp-form-email" class="form-label">Email Address <span class="req">*</span></label>
+              <input type="email" id="emp-form-email" class="form-input" placeholder="name@company.com" required />
+            </div>
+            <div class="form-group">
+              <label for="emp-form-phone" class="form-label">Phone Number</label>
+              <input type="tel" id="emp-form-phone" class="form-input" placeholder="+91 98000 00000" />
+            </div>
+            <div class="form-group">
+              <label for="emp-form-dept" class="form-label">Department <span class="req">*</span></label>
+              <select id="emp-form-dept" class="form-select" required></select>
+            </div>
+            <div class="form-group">
+              <label for="emp-form-designation" class="form-label">Designation <span class="req">*</span></label>
+              <input type="text" id="emp-form-designation" class="form-input" placeholder="e.g., Software Engineer" required />
+            </div>
+            <div class="form-group">
+              <label for="emp-form-joining" class="form-label">Joining Date <span class="req">*</span></label>
+              <input type="date" id="emp-form-joining" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label for="emp-form-status" class="form-label">Employment Status <span class="req">*</span></label>
+              <select id="emp-form-status" class="form-select" required>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+            <div class="form-group" id="emp-form-code-wrap">
+              <label class="form-label">Employee ID</label>
+              <input type="text" id="emp-form-code" class="form-input font-mono" value="Auto-generated" disabled />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="employee-modal">Cancel</button>
+          <button type="submit" id="emp-form-submit-btn" class="btn btn-primary">Save Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EMPLOYEE DETAILS -->
+  <div id="employee-detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="detail-modal-name">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <div class="detail-header-info">
+          <div id="detail-avatar" class="avatar-circle avatar-lg">AS</div>
+          <div>
+            <h3 id="detail-modal-name" class="modal-title">Employee Name</h3>
+            <div id="detail-modal-meta" class="text-sm text-muted tabular-nums">EMP-1001 · Engineering · Senior Engineer</div>
+          </div>
+        </div>
+        <button class="icon-btn modal-close-btn" data-close-modal="employee-detail-modal" aria-label="Close details">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-profile-grid">
+          <div class="detail-field">
+            <span class="detail-label">Employee ID</span>
+            <span id="detail-code" class="detail-val font-mono">-</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Department</span>
+            <span id="detail-dept" class="detail-val">-</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Designation</span>
+            <span id="detail-designation" class="detail-val">-</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Joining Date</span>
+            <span id="detail-joining" class="detail-val tabular-nums">-</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Email</span>
+            <span id="detail-email" class="detail-val">-</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Phone</span>
+            <span id="detail-phone" class="detail-val tabular-nums">-</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Status</span>
+            <span id="detail-status" class="detail-val">-</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Origin</span>
+            <span id="detail-origin" class="detail-val">-</span>
+          </div>
+        </div>
+
+        <h4 class="detail-section-title">Attendance Summary</h4>
+        <div class="detail-kpi-strip">
+          <div class="rep-stat">
+            <span class="rep-stat-label">Present Days</span>
+            <span id="detail-present" class="rep-stat-value text-green tabular-nums">0</span>
+          </div>
+          <div class="rep-stat">
+            <span class="rep-stat-label">Absent Days</span>
+            <span id="detail-absent" class="rep-stat-value text-red tabular-nums">0</span>
+          </div>
+          <div class="rep-stat">
+            <span class="rep-stat-label">Late Days</span>
+            <span id="detail-late" class="rep-stat-value text-amber tabular-nums">0</span>
+          </div>
+          <div class="rep-stat">
+            <span class="rep-stat-label">Half-Days</span>
+            <span id="detail-halfday" class="rep-stat-value text-blue tabular-nums">0</span>
+          </div>
+          <div class="rep-stat">
+            <span class="rep-stat-label">Attendance %</span>
+            <span id="detail-rate" class="rep-stat-value tabular-nums">0%</span>
+          </div>
+        </div>
+
+        <h4 class="detail-section-title">Attendance History</h4>
+        <div class="table-responsive detail-history-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Check-In</th>
+                <th>Check-Out</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="detail-history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="employee-detail-modal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT SINGLE ATTENDANCE RECORD -->
+  <div id="attendance-edit-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="att-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="att-modal-title" class="modal-title">Record Attendance</h3>
+        <button class="icon-btn modal-close-btn" data-close-modal="attendance-edit-modal" aria-label="Close modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="attendance-single-form" novalidate>
+        <input type="hidden" id="att-modal-id" />
+        <div class="modal-body">
+          <div id="att-modal-error" class="form-alert hidden" role="alert"></div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="att-modal-emp" class="form-label">Employee <span class="req">*</span></label>
+              <select id="att-modal-emp" class="form-select" required></select>
+            </div>
+            <div class="form-group">
+              <label for="att-modal-date" class="form-label">Date <span class="req">*</span></label>
+              <input type="date" id="att-modal-date" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label for="att-modal-status" class="form-label">Status <span class="req">*</span></label>
+              <select id="att-modal-status" class="form-select" required>
+                <option value="Present">Present</option>
+                <option value="Absent">Absent</option>
+                <option value="Late">Late</option>
+                <option value="Half-day">Half-day</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="att-modal-remarks" class="form-label">Remarks</label>
+              <input type="text" id="att-modal-remarks" class="form-input" placeholder="Optional note..." />
+            </div>
+            <div class="form-group">
+              <label for="att-modal-checkin" class="form-label">Check-In Time</label>
+              <input type="time" id="att-modal-checkin" class="form-input" />
+            </div>
+            <div class="form-group">
+              <label for="att-modal-checkout" class="form-label">Check-Out Time</label>
+              <input type="time" id="att-modal-checkout" class="form-input" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="attendance-edit-modal">Cancel</button>
+          <button type="submit" id="att-modal-submit-btn" class="btn btn-primary">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMATION DIALOG -->
+  <div id="confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title" class="modal-title">Confirm Action</h3>
+        <button class="icon-btn modal-close-btn" data-close-modal="confirm-modal" aria-label="Close confirmation">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-message" class="text-sm text-secondary"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="confirm-modal">Cancel</button>
+        <button type="button" id="confirm-modal-ok-btn" class="btn btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Local Vendor Libraries & Modular App Scripts -->
+  <script src="/vendor/lucide.min.js"></script>
+  <script src="/vendor/chart.umd.min.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script src="/js/employees.js"></script>
+  <script src="/js/attendance.js"></script>
+  <script src="/js/history.js"></script>
+  <script src="/js/reports.js"></script>
+  <script src="/js/settings.js"></script>
+</body>
+</html>
